@@ -58,6 +58,31 @@ public class EnrolmentsController : ControllerBase
         return Ok(enrolments);
     }
 
+    [HttpGet("/api/users/me/enrolments")]
+    [Authorize]
+    public async Task<IActionResult> GetMyEnrolments()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (userIdClaim == null) return Unauthorized();
+
+        int userId = int.Parse(userIdClaim);
+
+        var enrolments = await _context.Enrolments
+            .Where(e => e.ParticipantID == userId)
+            .Include(e => e.Event)
+            .Select(e => new
+            {
+                e.EnrolmentID,
+                e.EventID,
+                EventName = e.Event != null ? e.Event.EventName : "Unknown",
+                EventDate = e.Event != null ? e.Event.EventDate : DateTime.MinValue,
+                e.Status
+            })
+            .ToListAsync();
+
+        return Ok(enrolments);
+    }
+
     [HttpGet("/api/users/{userId}/enrolments")]
     [Authorize]
     public async Task<IActionResult> GetEnrolmentsForUser(int userId)
